@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secretaría Académica · Semana 14</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4efe4;--card:#fffdf8;--ink:#1d2b24;--mut:#6b7a70;--g:#1f5c46;--g2:#e1eee6;--red:#b4432f;--line:#ddd5c2}
+@media(prefers-color-scheme:dark){:root{--bg:#141a17;--card:#1c2420;--ink:#ece8dc;--mut:#9aa89f;--g:#6fcf9f;--g2:#25362e;--red:#e57b66;--line:#33403a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'DM Sans',system-ui,sans-serif}
+header{padding:36px 6vw 18px;border-bottom:3px double var(--line)}
+h1{font:800 clamp(28px,5vw,46px)/1.05 Fraunces,Georgia,serif;margin:0}h1 span{color:var(--g)}
+header p{margin:6px 0 0;color:var(--mut)}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:14px 6vw;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 16px;border-radius:99px;cursor:pointer;font:inherit;font-weight:500}
+nav button.on{background:var(--g);color:var(--bg);border-color:var(--g)}
+main{padding:8px 6vw 60px;display:grid;gap:20px;grid-template-columns:minmax(280px,380px) 1fr;align-items:start}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+section{display:none}section.on{display:contents}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+h2{font:600 20px Fraunces,serif;margin:0 0 14px}
+label{display:block;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:12px 0 4px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:110px;font-family:ui-monospace,monospace;font-size:13px}
+.btn{margin-top:16px;border:0;background:var(--g);color:var(--bg);padding:10px 18px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
+.btn.r{background:var(--red);color:#fff}.btn.s{margin:0;padding:5px 10px;font-size:13px;background:var(--g2);color:var(--g)}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line)}td.a{white-space:nowrap;text-align:right}
+.chk{display:flex;gap:8px;align-items:center;padding:4px 0}.chk input{width:auto}
+.hint{color:var(--mut);font-size:13px}.empty{color:var(--mut);padding:18px 0;text-align:center}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);padding:11px 20px;border-radius:10px;background:var(--ink);color:var(--bg);opacity:0;transition:.25s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}#toast.err{background:var(--red);color:#fff}
+</style></head><body>
+<header><h1>Secretaría <span>Académica</span></h1><p>Cursos · Grados · Estudiantes · Matrículas — Laboratorio 14, Code First</p></header>
+<nav id="nav"></nav>
+<main>
+<section id="cursos"><div class="card"><h2>Nuevo curso</h2>
+<label>Nombre</label><input id="c_name"><label>Créditos</label><input id="c_credit" type="number" min="1" value="3">
+<button class="btn" onclick="addCurso()">Insertar curso</button></div>
+<div class="card"><h2>Cursos</h2><div id="t_cursos"></div><button class="btn r" onclick="delLista()">Eliminar seleccionados</button></div></section>
+
+<section id="grados"><div class="card"><h2>Nuevo grado</h2>
+<label>Nombre</label><input id="g_name"><label>Descripción</label><input id="g_desc">
+<button class="btn" onclick="addGrado()">Insertar grado</button></div>
+<div class="card"><h2>Grados</h2><div id="t_grados"></div></div></section>
+
+<section id="estudiantes"><div>
+<div class="card"><h2>Nuevo estudiante</h2><label>Grado</label><select id="e_grade" class="sg"></select>
+<label>Nombres</label><input id="e_fn"><label>Apellidos</label><input id="e_ln"><label>Teléfono</label><input id="e_ph"><label>Email</label><input id="e_em" type="email">
+<button class="btn" onclick="addEst()">Insertar estudiante</button></div>
+<div class="card" style="margin-top:20px"><h2>Lista por grado</h2><label>Grado</label><select id="l_grade" class="sg"></select>
+<label>Un estudiante por línea</label><textarea id="l_txt" placeholder="Nombres, Apellidos, Teléfono, Email"></textarea>
+<button class="btn" onclick="addLista()">Insertar lista</button></div></div>
+<div class="card"><h2>Estudiantes</h2><div id="t_est"></div></div></section>
+
+<section id="matriculas"><div class="card"><h2>Matricular</h2><label>Estudiante</label><select id="m_st"></select>
+<label>Cursos</label><div id="m_courses"></div><button class="btn" onclick="matricular()">Matricular</button></div>
+<div class="card"><h2>Matrículas registradas</h2><div id="t_mat"></div></div></section>
+</main><div id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);let D={c:[],g:[],e:[]};
+const tabs={cursos:'Cursos',grados:'Grados',estudiantes:'Estudiantes',matriculas:'Matrículas'};
+$('nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-k="${k}" onclick="show('${k}')">${v}</button>`).join('');
+function show(k){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==k));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.k==k))}
+function toast(m,err){const t=$('toast');t.textContent=m;t.className='show'+(err?' err':'');setTimeout(()=>t.className='',2800)}
+async function api(url,method='GET',body){const r=await fetch('/api/'+url,{method,headers:{'Content-Type':'application/json'},body:body&&JSON.stringify(body)});
+ const t=await r.text();if(!r.ok){toast(t.replace(/"/g,'')||'Error '+r.status,true);throw 0}try{return JSON.parse(t)}catch{return t}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tbl=(h,rows)=>rows.length?`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.join('')}</table>`:'<div class="empty">Aún no hay registros.</div>';
+async function load(){
+ [D.c,D.g,D.e]=await Promise.all([api('cursos'),api('grados'),api('estudiantes')]);const m=await api('matriculas');
+ $('t_cursos').innerHTML=tbl(['','Id','Curso','Créd.',''],D.c.map(c=>`<tr><td><input type="checkbox" class="sel" value="${c.idCourse}" style="width:auto"></td><td>${c.idCourse}</td><td>${esc(c.name)}</td><td>${c.credit}</td><td class="a"><button class="btn s" onclick="delCurso(${c.idCourse})">Eliminar</button></td></tr>`));
+ $('t_grados').innerHTML=tbl(['Id','Grado','Descripción',''],D.g.map(g=>`<tr><td>${g.idGrade}</td><td>${esc(g.name)}</td><td>${esc(g.description)}</td><td class="a"><button class="btn s" onclick="delGrado(${g.idGrade})">Eliminar</button></td></tr>`));
+ $('t_est').innerHTML=tbl(['Id','Estudiante','Grado','Contacto',''],D.e.map(s=>`<tr><td>${s.idStudent}</td><td>${esc(s.firstName+' '+s.lastName)}</td><td>${esc(s.grade)}</td><td>${esc(s.phone)}<br><span class="hint">${esc(s.email)}</span></td><td class="a"><button class="btn s" onclick="editPers(${s.idStudent})">Datos</button> <button class="btn s" onclick="editCont(${s.idStudent})">Contacto</button></td></tr>`));
+ const opt=D.g.map(g=>`<option value="${g.idGrade}">${esc(g.name)}</option>`).join('');document.querySelectorAll('.sg').forEach(s=>s.innerHTML=opt);
+ $('m_st').innerHTML=D.e.map(s=>`<option value="${s.idStudent}">${esc(s.firstName+' '+s.lastName)}</option>`).join('');
+ $('m_courses').innerHTML=D.c.map(c=>`<label class="chk" style="text-transform:none;font-size:15px;color:inherit;letter-spacing:0;font-weight:400"><input type="checkbox" class="mc" value="${c.idCourse}">${esc(c.name)} <span class="hint">(${c.credit} cr.)</span></label>`).join('')||'<div class="hint">Crea cursos primero.</div>';
+ $('t_mat').innerHTML=tbl(['Estudiante','Curso','Fecha'],m.map(x=>`<tr><td>${esc(x.student)}</td><td>${esc(x.course)}</td><td>${new Date(x.date).toLocaleDateString('es-PE')}</td></tr>`));
+}
+const act=async(f,msg)=>{try{await f();toast(msg);await load()}catch(e){}};
+const addCurso=()=>act(()=>api('cursos','POST',{name:$('c_name').value,credit:+$('c_credit').value}),'Curso insertado');
+const delCurso=id=>confirm('¿Eliminar curso?')&&act(()=>api('cursos/'+id,'DELETE'),'Curso eliminado');
+const delLista=()=>{const ids=[...document.querySelectorAll('.sel:checked')].map(x=>+x.value);if(ids.length&&confirm('¿Eliminar '+ids.length+' curso(s)?'))act(()=>api('cursos/eliminar-lista','POST',{courses:ids}),'Cursos eliminados')};
+const addGrado=()=>act(()=>api('grados','POST',{name:$('g_name').value,description:$('g_desc').value}),'Grado insertado');
+const delGrado=id=>confirm('¿Eliminar grado?')&&act(()=>api('grados/'+id,'DELETE'),'Grado eliminado');
+const addEst=()=>act(()=>api('estudiantes','POST',{grade:+$('e_grade').value,firstName:$('e_fn').value,lastName:$('e_ln').value,phone:$('e_ph').value,email:$('e_em').value}),'Estudiante insertado');
+const addLista=()=>{const g=+$('l_grade').value;const st=$('l_txt').value.split('\n').filter(l=>l.trim()).map(l=>{const p=l.split(',').map(x=>x.trim());return{grade:g,firstName:p[0]||'',lastName:p[1]||'',phone:p[2]||'',email:p[3]||''}});
+ st.length&&act(()=>api('grados/estudiantes','POST',{idGrade:g,students:st}),st.length+' estudiantes insertados')};
+const editCont=id=>{const s=D.e.find(x=>x.idStudent==id),ph=prompt('Teléfono',s.phone);if(ph===null)return;const em=prompt('Email',s.email);if(em===null)return;act(()=>api('estudiantes/contacto','PUT',{id,phone:ph,email:em}),'Contacto actualizado')};
+const editPers=id=>{const s=D.e.find(x=>x.idStudent==id),fn=prompt('Nombres',s.firstName);if(fn===null)return;const ln=prompt('Apellidos',s.lastName);if(ln===null)return;act(()=>api('estudiantes/personales','PUT',{id,firstName:fn,lastName:ln}),'Datos actualizados')};
+const matricular=()=>{const c=[...document.querySelectorAll('.mc:checked')].map(x=>+x.value);if(!c.length||!$('m_st').value)return toast('Elige estudiante y cursos',true);act(()=>api('matriculas','POST',{idStudent:+$('m_st').value,courses:c}),'Matrícula registrada')};
+show('cursos');load();
+</script></body></html>
